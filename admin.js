@@ -33,12 +33,13 @@ const firebaseConfig = {
   appId: "1:30894586214:web:def6ccb3da69ebc26e30a7"
 };
 
-// App Firebase TERPISAH bernama "adminSession" supaya sesi auth admin TIDAK
-// bercampur dengan sesi anonim pengunjung/testimoni di halaman beranda (default
-// app). Akibatnya: login admin tidak pernah "terbaca" sebagai sesi pengunjung,
-// dan sesi anonim pengunjung tidak lagi memicu dashboard admin muncul sendiri
-// + "Akses ditolak" saat halaman admin dibuka.
-const app  = initializeApp(firebaseConfig, "adminSession");
+// Pakai DEFAULT app (sama dengan chat.js/testimoni.js) — path database+auth yang
+// sudah terbukti jalan. Catatan: app bernama terpisah ("adminSession") justru
+// bikin listener chats/ tidak mengirim data ke UI (koneksi database app bernama
+// tidak selalu siap) -> daftar percakapan selalu 0. Isolasi admin vs pengunjung
+// dilakukan lewat guard isAnonymous di onAuthStateChanged (lihat bawah), BUKAN
+// lewat app terpisah.
+const app  = initializeApp(firebaseConfig);
 const db   = getDatabase(app);
 const auth = getAuth(app);
 
@@ -193,7 +194,11 @@ btnLogout.addEventListener('click', async () => {
 });
 
 onAuthStateChanged(auth, async (user) => {
-  if (user) {
+  // Hanya user email/password (admin) yang boleh ke dashboard. Sesi anonim
+  // pengunjung yang kebetulan tersimpan di browser sama (default app dipakai
+  // bersama chat.js/testimoni.js) dikeluarkan lalu tampilkan form login —
+  // supaya dashboard tidak muncul sendiri + "Akses ditolak".
+  if (user && !user.isAnonymous) {
     loginOverlay.hidden = true;
     adminApp.hidden = false;
     tampilkanBannerJikaPerlu();
@@ -207,9 +212,13 @@ onAuthStateChanged(auth, async (user) => {
     try { await user.getIdToken(); } catch (e) {}
     pasangListenerChats();
   } else {
-    // Logout -> hentikan listener supaya daftar bersih (tidak ada "Akses
-    // ditolak" basi yang menempel saat login berikutnya).
+    // Bukan admin (anonim/tidak ada) -> hentikan listener supaya daftar bersih
+    // (tidak ada "Akses ditolak" basi yang menempel saat login berikutnya).
     if (hentikanListenerChats) { try { hentikanListenerChats(); } catch (e) {} hentikanListenerChats = null; }
+    // Sesi anonim pengunjung yang nyangkut dikeluarkan. TIDAK memengaruhi chat
+    // pengunjung karena chatId pakai localStorage (bukan auth), dan testimoni.js
+    // akan masuk anonim lagi saat pengunjung mengirim testimoni.
+    if (user && user.isAnonymous) { try { await signOut(auth); } catch (e) {} }
     adminApp.hidden = true;
     loginOverlay.hidden = false;
     emailInput.value = "";
