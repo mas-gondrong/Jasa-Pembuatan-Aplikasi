@@ -18,7 +18,7 @@ import {
   getDatabase, ref, set, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {
-  getAuth, signInAnonymously, onAuthStateChanged
+  getAuth, signInAnonymously, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ====== KONFIGURASI FIREBASE ======
@@ -208,8 +208,8 @@ form.addEventListener('submit', async (e) => {
   if (!teks) { tampilStatus('Testimoni tidak boleh kosong.', 'error'); return; }
   if (rating < 1 || rating > 5) { tampilStatus('Pilih rating bintang 1-5.', 'error'); return; }
 
-  // Pastikan anonim auth.
-  if (!uidSekarang) {
+    // Pastikan anonim auth (jangan pakai sesi non-anonim yang mungkin terbawa).
+  if (!uidSekarang || !(auth.currentUser && auth.currentUser.isAnonymous)) {
     try { await signInAnonymously(auth); }
     catch (err) { tampilStatus('Gagal masuk. Periksa koneksi internet.', 'error'); return; }
   }
@@ -255,5 +255,12 @@ function tampilStatus(pesan, jenis) {
 
 // ====== Auth state ======
 onAuthStateChanged(auth, (user) => {
-  uidSekarang = user ? user.uid : null;
+  if (user && !user.isAnonymous) {
+    // Sesi non-anonim (mis. sisa login admin versi lama) terbawa ke app default.
+    // Pengunjung testimoni harus anonim -> keluarkan, lalu masuk anonim.
+    uidSekarang = null;
+    signOut(auth).then(() => signInAnonymously(auth)).catch(() => {});
+    return;
+  }
+  uidSekarang = (user && user.isAnonymous) ? user.uid : null;
 });
