@@ -33,7 +33,12 @@ const firebaseConfig = {
   appId: "1:30894586214:web:def6ccb3da69ebc26e30a7"
 };
 
-const app  = initializeApp(firebaseConfig);
+// App Firebase TERPISAH bernama "adminSession" supaya sesi auth admin TIDAK
+// bercampur dengan sesi anonim pengunjung/testimoni di halaman beranda (default
+// app). Akibatnya: login admin tidak pernah "terbaca" sebagai sesi pengunjung,
+// dan sesi anonim pengunjung tidak lagi memicu dashboard admin muncul sendiri
+// + "Akses ditolak" saat halaman admin dibuka.
+const app  = initializeApp(firebaseConfig, "adminSession");
 const db   = getDatabase(app);
 const auth = getAuth(app);
 
@@ -62,7 +67,7 @@ const chatBack     = document.getElementById('chat-back');
 let activeChatId = null;
 let snapshotChats = {};
 let filterText = "";
-let listenerTerpasang = false;
+// (listenerTerpasang dihapus: listener dipasang ulang setiap login di onAuthStateChanged)
 
 // ====== Notifikasi suara (Web Audio API, tanpa file eksternal) ======
 let audioCtx = null;
@@ -187,16 +192,24 @@ btnLogout.addEventListener('click', async () => {
   // onAuthStateChanged akan kembali ke layar login.
 });
 
-// ====== Status auth: tampilkan dashboard atau login ======
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   if (user) {
     loginOverlay.hidden = true;
     adminApp.hidden = false;
-    if (!listenerTerpasang) {
-      pasangListenerChats();
-      listenerTerpasang = true;
-    }
+    tampilkanBannerJikaPerlu();
+    // Pasang ulang listener setiap kali user masuk (token baru). Reset state
+    // deteksi pesan baru supaya tidak bunyi ping untuk pesan lama.
+    listenerRetry = 0;
+    snapshotAwal = true;
+    lastUserMsgTime = {};
+    // Pastikan token auth siap sebelum pasang listener, supaya tidak kena
+    // permission-denied sesaat setelah login (race token vs rules).
+    try { await user.getIdToken(); } catch (e) {}
+    pasangListenerChats();
   } else {
+    // Logout -> hentikan listener supaya daftar bersih (tidak ada "Akses
+    // ditolak" basi yang menempel saat login berikutnya).
+    if (hentikanListenerChats) { try { hentikanListenerChats(); } catch (e) {} hentikanListenerChats = null; }
     adminApp.hidden = true;
     loginOverlay.hidden = false;
     emailInput.value = "";
