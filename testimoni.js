@@ -18,7 +18,7 @@ import {
   getDatabase, ref, set, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {
-  getAuth, signInAnonymously, signOut, onAuthStateChanged
+  getAuth, signInAnonymously, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ====== KONFIGURASI FIREBASE ======
@@ -208,11 +208,16 @@ form.addEventListener('submit', async (e) => {
   if (!teks) { tampilStatus('Testimoni tidak boleh kosong.', 'error'); return; }
   if (rating < 1 || rating > 5) { tampilStatus('Pilih rating bintang 1-5.', 'error'); return; }
 
-    // Pastikan anonim auth (jangan pakai sesi non-anonim yang mungkin terbawa).
-  if (!uidSekarang || !(auth.currentUser && auth.currentUser.isAnonymous)) {
+  // Pastikan ada sesi auth (anonim). Jika admin sedang login di browser/tab yang
+  // sama, biarkan saja — testimoni tersimpan di bawah UID admin (tidak masalah,
+  // rules testimoni/$id .write = auth.uid === $id tetap terpenuhi). JANGAN
+  // signInAnonymously di sini kalau sudah ada user: Auth Firebase dibagi antar-tab
+  // origin yang sama -> bisa mengeluarkan admin dari tab admin.html.
+  if (!uidSekarang) {
     try { await signInAnonymously(auth); }
     catch (err) { tampilStatus('Gagal masuk. Periksa koneksi internet.', 'error'); return; }
   }
+  
   if (!uidSekarang) {
     tampilStatus('Sedang menyiapkan sesi, coba beberapa detik lagi.', 'error');
     return;
@@ -254,13 +259,10 @@ function tampilStatus(pesan, jenis) {
 }
 
 // ====== Auth state ======
-onAuthStateChanged(auth, (user) => {
-  if (user && !user.isAnonymous) {
-    // Sesi non-anonim (mis. sisa login admin versi lama) terbawa ke app default.
-    // Pengunjung testimoni harus anonim -> keluarkan, lalu masuk anonim.
-    uidSekarang = null;
-    signOut(auth).then(() => signInAnonymously(auth)).catch(() => {});
-    return;
-  }
-  uidSekarang = (user && user.isAnonymous) ? user.uid : null;
+ onAuthStateChanged(auth, (user) => {
+  // Catat UID apa adanya. JANGAN signOut sesi admin di sini: Auth Firebase dibagi
+  // antar-tab origin yang sama, jadi signOut di tab pengunjung akan mengeluarkan
+  // admin dari tab admin.html juga. Isolasi admin vs pengunjung sudah ditangani
+  // di admin.js (guard isAnonymous di onAuthStateChanged-nya), bukan di sini.
+  uidSekarang = user ? user.uid : null;
 });
