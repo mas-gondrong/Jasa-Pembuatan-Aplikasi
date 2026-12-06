@@ -1,18 +1,20 @@
 // admin.js — halaman admin untuk membalas chat pengunjung satu per satu.
 // Dimuat oleh admin.html lewat <script type="module" src="admin.js"></script>.
 //
-// Login memakai Firebase Authentication (Email + Password). Akun admin
-// didaftarkan manual di Firebase Console → Authentication → Users → Add user.
-// UID akun admin itu harus ditempel ke database.rules.json (ganti
-// "MASUKKAN_UID_ADMIN_DI_SINI") supaya admin bisa membaca semua percakapan,
-// sementara pengunjung (anonim) hanya bisa akses percakapannya sendiri.
+// Login: Firebase Auth (Email + Password). UID admin ditempel ke database.rules.json
+// (ganti "MASUKKAN_UID_ADMIN_DI_SINI") supaya admin bisa baca semua percakapan;
+// pengunjung anonim hanya akses percakapannya sendiri.
 //
-// Fitur tambahan:
-//  - Nama pengunjung (info.nama) ditampilkan di daftar sesi + avatar monogram
-//    (huruf depan nama). Pencarian sesi juga menelusuri nama.
-//  - Notifikasi suara "ding-dong" (Web Audio API, tanpa file eksternal) saat
-//    ada pesan baru dari pengunjung, kecuali percakapan itu sedang dibuka admin.
+// Fitur:
+//  - Nama pengunjung (info.nama) tampil di daftar sesi + avatar monogram. Pencarian
+//    menelusuri nama juga.
+//  - Notifikasi suara "ding-dong" (Web Audio, tanpa file) saat pesan baru dari
+//    pengunjung, kecuali percakapan itu sedang dibuka admin. Hanya saat tab terbuka.
+//    Banner "Aktifkan Suara" muncul sampai admin mengetuk sekali (unlock gesture).
 //    Tombol bel di topbar untuk menyalakan/mematikan (teringat di localStorage).
+//  - Auto-prune: node chat TANPA pesan yang idle >24 jam dihapus otomatis (paling
+//    sering tiap 10 menit) supaya daftar sesi tidak penuh oleh pengunjung yang
+//    sekadar buka chat tapi tidak jadi ngobrol.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -22,7 +24,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// ====== KONFIGURASI FIREBASE (sama dengan project yang sudah ada) ======
+// ====== KONFIGURASI FIREBASE ======
 const firebaseConfig = {
   apiKey: "AIzaSyA3C3BpjOrEA16sop2uIIo52pVvFtAyEDQ",
   authDomain: "jasa-pembuatan-aplikasi-batam.firebaseapp.com",
@@ -70,26 +72,26 @@ let snapshotChats = {};
 let filterText = "";
 // (listenerTerpasang dihapus: listener dipasang ulang setiap login di onAuthStateChanged)
 
-// ====== Notifikasi suara (Web Audio API, tanpa file eksternal) ======
+// ====== Notifikasi suara (Web Audio API) ======
 let audioCtx = null;
+let audioSiap = false;   // true setelah gesture unlock (login/banner/bel)
 let suaraAktif = (localStorage.getItem('admin_suara') !== 'mati');  // default: NYALA
 
-function pastikanAudio() {
+function bukaKunciAudio() {
   if (!audioCtx) {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) audioCtx = new Ctx();
     } catch (e) { audioCtx = null; }
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  audioSiap = true;
 }
 
 function bunyikanPing() {
   if (!suaraAktif) return;
-  pastikanAudio();
-  if (!audioCtx) return;
+  if (!audioSiap || !audioCtx) { tampilkanBannerJikaPerlu(); return; }  // belum unlock -> ingatkan
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   const t0 = audioCtx.currentTime;
   const mainkan = (freq, mulai, dur) => {
     const o = audioCtx.createOscillator();
@@ -102,9 +104,29 @@ function bunyikanPing() {
     o.connect(g); g.connect(audioCtx.destination);
     o.start(t0 + mulai); o.stop(t0 + mulai + dur + 0.03);
   };
-  mainkan(987.77, 0.00, 0.18);  // B5 — "ding"
-  mainkan(659.25, 0.16, 0.32);  // E5 — "dong"
+  mainkan(987.77, 0.00, 0.18);   // B5 — "ding"
+  mainkan(659.25, 0.16, 0.32);   // E5 — "dong"
 }
+
+// ====== Banner "Aktifkan Suara" (mengingatkan gesture unlock) ======
+const bannerSuara = document.createElement('div');
+bannerSuara.className = 'banner-suara';
+bannerSuara.setAttribute('role', 'button');
+bannerSuara.tabIndex = 0;
+bannerSuara.innerHTML = '<i class="fa-solid fa-bell"></i> Ketuk di sini untuk mengaktifkan suara notifikasi';
+function sembunyikanBanner() { bannerSuara.hidden = true; }
+function tampilkanBannerJikaPerlu() {
+  bannerSuara.hidden = !(suaraAktif && !audioSiap);
+}
+function aktifkanSuaraDariBanner() {
+  bukaKunciAudio();
+  sembunyikanBanner();
+  if (suaraAktif) bunyikanPing();
+}
+bannerSuara.addEventListener('click', aktifkanSuaraDariBanner);
+bannerSuara.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aktifkanSuaraDariBanner(); }
+});
 
 // Tombol mute di topbar (disisipkan via JS; admin.html tidak berubah).
 const btnMute = document.createElement('button');
@@ -126,9 +148,13 @@ btnMute.addEventListener('click', () => {
   suaraAktif = !suaraAktif;
   try { localStorage.setItem('admin_suara', suaraAktif ? 'nyala' : 'mati'); } catch (e) {}
   segarkanTombolMute();
-  if (suaraAktif) { pastikanAudio(); bunyikanPing(); }  // tes bunyi saat baru dinyalakan
+  if (suaraAktif) { bukaKunciAudio(); sembunyikanBanner(); bunyikanPing(); }
+  else { tampilkanBannerJikaPerlu(); }
 });
 segarkanTombolMute();
+
+// Sisipkan banner + tombol mute (admin.html tak berubah).
+adminApp.insertBefore(bannerSuara, adminApp.firstChild);
 if (btnLogout && btnLogout.parentElement) {
   btnLogout.parentElement.insertBefore(btnMute, btnLogout);
 }
@@ -137,7 +163,8 @@ if (btnLogout && btnLogout.parentElement) {
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   loginErr.hidden = true;
-  pastikanAudio();   // buka kunci audio pada gesture klik (syarat browser)
+  bukaKunciAudio();   // gesture login -> unlock audio sekaligus
+  sembunyikanBanner();
   const email = emailInput.value.trim();
   const pass  = passInput.value;
   if (!email || !pass) { loginErr.hidden = false; return; }
@@ -176,8 +203,6 @@ function tampilkanErrorLogin(err) {
     pesan = "Terlalu banyak percobaan gagal. Coba lagi beberapa menit lagi.";
   } else if (err.code === 'auth/network-request-failed') {
     pesan = "Gangguan koneksi internet. Periksa jaringan lalu coba lagi.";
-  } else if (err.code === 'auth/api-key-not-valid' || /api-key/i.test(err.code || "")) {
-    pesan = "API key Firebase tidak valid. Periksa firebaseConfig di admin.js.";
   } else {
     pesan = "Login gagal. Kode error: " + (err.code || "tidak diketahui") + ". Buka konsol browser (F12) untuk detail.";
   }
@@ -190,9 +215,9 @@ function tampilkanErrorLogin(err) {
 btnLogout.addEventListener('click', async () => {
   activeChatId = null;
   await signOut(auth);
-  // onAuthStateChanged akan kembali ke layar login.
 });
 
+// ====== Status auth: tampilkan dashboard atau login ======
 onAuthStateChanged(auth, async (user) => {
   // Hanya user email/password (admin) yang boleh ke dashboard. Sesi anonim
   // pengunjung yang kebetulan tersimpan di browser sama (default app dipakai
@@ -246,14 +271,49 @@ function formatWaktuList(ms) {
   return new Date(ms).toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
 }
 
-// ====== Listener utama: node "chats/" (hanya admin yang boleh, via rules) ======
-let lastUserMsgTime = {};   // chatId -> waktu pesan user terakhir yang sudah tercatat
+// ====== Auto-prune: hapus chat tanpa pesan yang idle >24 jam ======
+let pruneTerakhir = 0;
+const PRUNE_INTERVAL = 10 * 60 * 1000;    // minimal 10 menit antar pengecekan
+const PRUNE_IDLE     = 24 * 60 * 60 * 1000; // idle > 24 jam
+
+function bersihkanChatKosong() {
+  const sekarang = Date.now();
+  if (sekarang - pruneTerakhir < PRUNE_INTERVAL) return;
+  pruneTerakhir = sekarang;
+  for (const id in snapshotChats) {
+    const data = snapshotChats[id];
+    const msgs = (data && data.messages) || {};
+    if (Object.keys(msgs).length > 0) continue;        // ada pesan -> simpan
+    const info = (data && data.info) || {};
+    const adaNama = !!(info.nama && String(info.nama).trim());
+    // Phantom murni: tanpa pesan DAN tanpa nama (mis. pengunjung buka chat
+    // tapi tidak jadi ngobrol / tidak kirim nama) -> hapus langsung.
+    if (!adaNama) {
+      set(ref(db, 'chats/' + id), null).catch((e) =>
+        console.warn("Prune phantom " + id + ":", e.code));
+      continue;
+    }
+    // Bernama tapi tanpa pesan -> hapus jika idle >24 jam.
+    const dibuat = info.created || info.lastTime || 0;
+    if (dibuat && sekarang - dibuat > PRUNE_IDLE) {
+      set(ref(db, 'chats/' + id), null).catch((e) =>
+        console.warn("Prune idle " + id + ":", e.code));
+    }
+  }
+}
+
+// ====== Listener utama: node "chats/" (hanya admin, via rules) ======
+let lastUserMsgTime = {};   // chatId -> waktu pesan user terakhir yang tercatat
 let snapshotAwal = true;    // true hanya untuk snapshot pertama (jangan bunyikan)
+let hentikanListenerChats = null;
+let listenerRetry = 0;      // jumlah coba-ulang listener setelah permission-denied
 
 function pasangListenerChats() {
-  onValue(
+  if (hentikanListenerChats) { try { hentikanListenerChats(); } catch (e) {} hentikanListenerChats = null; }
+  hentikanListenerChats = onValue(
     ref(db, 'chats/'),
     (snap) => {
+      listenerRetry = 0;                 // berhasil -> reset hitung coba-ulang
       snapshotChats = snap.val() || {};
 
       // Deteksi pesan BARU dari pengunjung -> bunyikan ping (kecuali sedang dibuka).
@@ -278,14 +338,48 @@ function pasangListenerChats() {
 
       renderDaftar();
       renderAktif();
+      bersihkanChatKosong();
     },
     (err) => {
-      // Biasanya permission denied kalau UID admin belum dimasukkan ke rules.
       console.warn("Listener chats/ gagal:", err.code, err.message);
+      if (err.code === 'permission-denied') {
+        // Tampilkan UID admin ASLI supaya user bisa langsung salin & tempel ke
+        // rules — tidak perlu nyari UID di Firebase Console. Pesan ini muncul
+        // juga sebentar saat race token; kalau retry berhasil, snapshot akan
+        // otomatis menggantikan pesan ini.
+        const uidAdmin = (auth.currentUser && auth.currentUser.uid)
+          ? auth.currentUser.uid : '(belum terdeteksi)';
+        daftarSesi.innerHTML =
+          '<div class="empty-state" style="text-align:left;max-width:520px;margin:24px auto;line-height:1.6">' +
+          '<p style="font-size:16px;margin:0 0 8px"><strong>Akses ditolak.</strong> UID admin Anda:</p>' +
+          '<p style="margin:0 0 16px"><code style="background:#eef1f5;padding:8px 12px;border-radius:8px;' +
+          'font-family:monospace;font-size:14px;word-break:break-all;display:inline-block;max-width:100%">' +
+          uidAdmin + '</code></p>' +
+          '<p style="margin:0 0 8px"><strong>Cara memperbaiki (sekali saja):</strong></p>' +
+          '<ol style="margin:0 0 0 18px;padding:0">' +
+          '<li>Salin UID di atas.</li>' +
+          '<li>Buka <strong>Firebase Console &rarr; Realtime Database &rarr; Rules</strong>.</li>' +
+          '<li>Ganti tulisan <code>MASUKKAN_UID_ADMIN_DI_SINI</code> dengan UID Anda, di BARIS ' +
+          '<code>.read</code> <em>dan</em> <code>.write</code> pada node <code>chats</code>.</li>' +
+          '<li>Klik <strong>Publish</strong>.</li>' +
+          '<li>Refresh halaman ini &rarr; daftar percakapan langsung muncul.</li>' +
+          '</ol>' +
+          '</div>';
+        // Race token? Coba ulang di latar belakang (maks 3x). Kalau berhasil,
+        // snapshot akan menggantikan pesan di atas secara otomatis.
+        if (listenerRetry < 3) {
+          listenerRetry++;
+          setTimeout(async () => {
+            try { if (auth.currentUser) await auth.currentUser.getIdToken(true); } catch (e) {}
+            pasangListenerChats();
+          }, 1200 * listenerRetry);
+        }
+        return;
+      }
+      // Error lain (mis. jaringan) -> pesan singkat + ajakan refresh.
       daftarSesi.innerHTML =
-        '<p class="empty-state">Akses ditolak. Pastikan UID akun admin sudah ' +
-        'ditempel ke database.rules.json (ganti "MASUKKAN_UID_ADMIN_DI_SINI") ' +
-        'lalu Publish ulang di Firebase Console.</p>';
+        '<p class="empty-state">Gagal memuat percakapan (' + (err.code || 'error') +
+        '). Periksa koneksi internet lalu refresh halaman.</p>';
     }
   );
 }
@@ -307,17 +401,13 @@ function semuaSesi() {
 }
 
 function namaSesi(id) {
-  // Utamakan nama asli yang diisi pengunjung (info.nama); fallback ke kode.
   const data = snapshotChats[id];
   const nama = data && data.info && data.info.nama;
-  if (nama && typeof nama === 'string' && nama.trim()) {
-    return nama.trim();
-  }
+  if (nama && typeof nama === 'string' && nama.trim()) return nama.trim();
   const pendek = id.replace(/^chat_/, '').slice(-6);
   return 'Pengunjung ' + pendek;
 }
 
-// Huruf depan nama -> avatar monogram.
 function monogram(nama) {
   if (!nama) return '';
   const t = String(nama).trim();
@@ -364,7 +454,6 @@ function renderDaftar() {
       </div>
       ${unread > 0 ? `<span class="sesi-unread">${unread > 9 ? '9+' : unread}</span>` : ''}
     `;
-    // Avatar: monogram huruf depan bila ada nama, kalau tidak ikon user.
     const avatarEl = item.querySelector('.sesi-avatar');
     if (namaTampil) {
       avatarEl.textContent = monogram(namaTampil);   // textContent = aman dari injeksi HTML
@@ -424,13 +513,9 @@ function renderAktif() {
   list.forEach(d => {
     const b = document.createElement('div');
     b.className = `msg-bubble ${d.pengirim === 'admin' ? 'admin-msg' : 'user-msg'}`;
-    const p = document.createElement('p');
-    p.textContent = d.teks;
-    const t = document.createElement('span');
-    t.className = 'msg-time';
-    t.textContent = formatWaktu(d.waktu);
-    b.appendChild(p);
-    b.appendChild(t);
+    const p = document.createElement('p'); p.textContent = d.teks;
+    const t = document.createElement('span'); t.className = 'msg-time'; t.textContent = formatWaktu(d.waktu);
+    b.appendChild(p); b.appendChild(t);
     chatMsgs.appendChild(b);
   });
   chatMsgs.scrollTop = chatMsgs.scrollHeight;
@@ -447,6 +532,7 @@ async function balasPesan() {
     });
     await runTransaction(ref(db, `chats/${activeChatId}/info`), (info) => {
       info = info || {};
+      info.created = info.created || Date.now();
       info.lastMessage   = teks;
       info.lastTime      = Date.now();
       info.lastSender    = "admin";
@@ -460,4 +546,4 @@ async function balasPesan() {
   }
 }
 btnBalas.addEventListener('click', balasPesan);
-inputBalas.addEventListener('keypress', (e) => { if (e.key === 'Enter') balasPesan(); });
+inputBalas.addEventListener('keypress', (e) => { if (e.key === 'Enter') balasPesan(); }); 
