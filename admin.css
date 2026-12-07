@@ -14,7 +14,7 @@
   --bubble-admin: #ffffff;
 }
 
-html, body { height: 100%; }
+html, body { height: 100%; overflow-x: hidden; }
 body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah overflow horizontal (teks panjang) -> tidak membesar & tidak switch ke layout desktop */ }
 
 /* ===================== LOGIN ===================== */
@@ -71,7 +71,7 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah o
 .login-btn:hover { background: #0040b3; }
 
 /* ===================== DASHBOARD ===================== */
-.admin-app { height: 100vh; display: flex; flex-direction: column; }
+.admin-app { height: 100vh; display: flex; flex-direction: column; max-width: 100%; }
 
 .admin-topbar {
   height: 56px;
@@ -81,7 +81,11 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah o
   padding: 0 18px;
   flex: 0 0 auto;
 }
-.admin-brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.admin-brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+.admin-brand i { flex-shrink: 0; }
+/* Teks brand dibungkus span supaya bisa menyusut/ellipsis — mencegah topbar
+   overflow saat tombol back+mute+logout+brand tidak muat di layar sempit. */
+.brand-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
 .admin-logout {
   background: rgba(255,255,255,.15);
   border: none; color: #fff;
@@ -109,6 +113,7 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah o
   display: grid;
   grid-template-columns: 340px 1fr;
   min-height: 0;
+  max-width: 100%;
 }
 
 /* ---- Panel daftar sesi ---- */
@@ -117,6 +122,7 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah o
   border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
 .panel-head {
   padding: 16px;
@@ -188,6 +194,7 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah o
   display: flex; flex-direction: column;
   background: var(--bg);
   min-height: 0;
+  min-width: 0;
 }
 .chat-placeholder {
   flex: 1; display: flex; flex-direction: column;
