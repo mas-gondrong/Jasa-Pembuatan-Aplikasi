@@ -21,6 +21,7 @@ body {
     padding-top: 60px; /* Jarak agar tidak tertutup Header */
     padding-bottom: 80px; /* Jarak agar tidak tertutup Bottom Nav */
     line-height: 1.6;
+    overflow-x: hidden; /* cegah overflow horizontal (teks panjang dsb.) -> halaman tidak membesar & tidak loncat ke layout desktop */
 }
 
 /* HEADER STYLE */
@@ -602,6 +603,8 @@ body {
     font-size: 14px;
     line-height: 1.4;
     word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 .msg-bubble p { margin: 0; }
