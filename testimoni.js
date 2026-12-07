@@ -208,7 +208,7 @@ form.addEventListener('submit', async (e) => {
   if (!teks) { tampilStatus('Testimoni tidak boleh kosong.', 'error'); return; }
   if (rating < 1 || rating > 5) { tampilStatus('Pilih rating bintang 1-5.', 'error'); return; }
 
-  // Pastikan ada sesi auth (anonim). Jika admin sedang login di browser/tab yang
+    // Pastikan ada sesi auth (anonim). Jika admin sedang login di browser/tab yang
   // sama, biarkan saja — testimoni tersimpan di bawah UID admin (tidak masalah,
   // rules testimoni/$id .write = auth.uid === $id tetap terpenuhi). JANGAN
   // signInAnonymously di sini kalau sudah ada user: Auth Firebase dibagi antar-tab
