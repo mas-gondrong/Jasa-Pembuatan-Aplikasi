@@ -15,7 +15,7 @@
 }
 
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--text); }
+body { background: var(--bg); color: var(--text); overflow-x: hidden; /* cegah overflow horizontal (teks panjang) -> tidak membesar & tidak switch ke layout desktop */ }
 
 /* ===================== LOGIN ===================== */
 .login-overlay {
@@ -81,7 +81,7 @@ body { background: var(--bg); color: var(--text); }
   padding: 0 18px;
   flex: 0 0 auto;
 }
-.admin-brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.admin-brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-right: auto; }
 .admin-logout {
   background: rgba(255,255,255,.15);
   border: none; color: #fff;
@@ -90,6 +90,19 @@ body { background: var(--bg); color: var(--text); }
   display: flex; align-items: center; gap: 6px;
 }
 .admin-logout:hover { background: rgba(255,255,255,.28); }
+
+/* Tombol kembali ke beranda (kiri topbar) — keluar dari admin TANPA logout. */
+.admin-back-beranda {
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  width: 36px; height: 36px; border-radius: 10px;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  margin-right: 10px; flex: 0 0 auto;
+  text-decoration: none;
+  transition: background .2s;
+}
+.admin-back-beranda:hover { background: rgba(255,255,255,.28); }
 
 .admin-layout {
   flex: 1 1 auto;
@@ -204,13 +217,14 @@ body { background: var(--bg); color: var(--text); }
 .chat-status { font-size: 11px; color: #25d366; font-weight: 600; flex: 0 0 auto; }
 
 .chat-msgs {
-  flex: 1 1 auto; overflow-y: auto;
+  flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0;
   padding: 18px 16px;
   display: flex; flex-direction: column; gap: 10px;
 }
 .msg-bubble {
   max-width: 72%; padding: 10px 14px; border-radius: 16px;
   font-size: 14px; line-height: 1.45; word-wrap: break-word;
+  overflow-wrap: break-word; word-break: break-word;
   box-shadow: 0 2px 6px rgba(0,0,0,.04);
 }
 .msg-bubble p { margin: 0; }
