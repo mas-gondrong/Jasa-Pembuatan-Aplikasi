@@ -114,6 +114,7 @@ bannerSuara.className = 'banner-suara';
 bannerSuara.setAttribute('role', 'button');
 bannerSuara.tabIndex = 0;
 bannerSuara.innerHTML = '<i class="fa-solid fa-bell"></i> Ketuk di sini untuk mengaktifkan suara notifikasi';
+bannerSuara.hidden = true;   // mulai tersembunyi; hanya muncul via bunyikanPing jika pesan baru datang sebelum gesture
 function sembunyikanBanner() { bannerSuara.hidden = true; }
 function tampilkanBannerJikaPerlu() {
   bannerSuara.hidden = !(suaraAktif && !audioSiap);
@@ -127,6 +128,18 @@ bannerSuara.addEventListener('click', aktifkanSuaraDariBanner);
 bannerSuara.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aktifkanSuaraDariBanner(); }
 });
+
+// Unlock audio pada gesture pertama di mana pun di halaman (sekali saja) —
+// sama seperti chat.js. Jadi banner TIDAK perlu muncul proaktif tiap refresh:
+// cukup admin mengetuk apa pun (buka percakapan, klik daftar, dll), audio langsung
+// aktif & banner sembunyi. Banner hanya muncul sebagai pengingat jika pesan baru
+// datang sebelum ada gesture sama sekali (lihat bunyikanPing -> tampilkanBannerJikaPerlu).
+(function pasangGestureSekali() {
+  const opts = { once: true, capture: true };
+  const buka = () => { bukaKunciAudio(); sembunyikanBanner(); };
+  document.addEventListener('pointerdown', buka, opts);
+  document.addEventListener('keydown', buka, opts);
+})();
 
 // Tombol mute di topbar (disisipkan via JS; admin.html tidak berubah).
 const btnMute = document.createElement('button');
@@ -223,10 +236,13 @@ onAuthStateChanged(auth, async (user) => {
   // pengunjung yang kebetulan tersimpan di browser sama (default app dipakai
   // bersama chat.js/testimoni.js) dikeluarkan lalu tampilkan form login —
   // supaya dashboard tidak muncul sendiri + "Akses ditolak".
-  if (user && !user.isAnonymous) {
+    if (user && !user.isAnonymous) {
     loginOverlay.hidden = true;
     adminApp.hidden = false;
-    tampilkanBannerJikaPerlu();
+    // (Jangan tampilkan banner suara di sini — akan muncul tiap refresh saat
+    // auto-login. Banner cukup muncul via bunyikanPing bila pesan baru datang
+    // sebelum gesture pertama. Unlock audio ditangani gesture listener global.)
+      
     // Pasang ulang listener setiap kali user masuk (token baru). Reset state
     // deteksi pesan baru supaya tidak bunyi ping untuk pesan lama.
     listenerRetry = 0;
