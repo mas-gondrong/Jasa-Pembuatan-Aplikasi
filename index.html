@@ -16,6 +16,12 @@
     <!-- Menghubungkan ke Manifest PWA -->
     <link rel="manifest" href="/Jasa-Pembuatan-Aplikasi/manifest.json">
     <meta name="theme-color" content="#0052cc">
+    <!-- Favicon & ikon home-screen (PWA). Path relatif supaya tetap benar di domain apa pun.
+         TANPA tag ini, browser/Android fallback ke favicon root domain (Batam-Go) saat
+         membuat shortcut "Tambahkan ke Layar Utama" -> ikon PWA jadi logo Batam-Go. -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <!-- Google Fonts & FontAwesome untuk Ikon -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
