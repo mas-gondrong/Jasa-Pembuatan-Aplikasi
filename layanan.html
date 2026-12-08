@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#35206d">
+  <meta name="description" content="Layanan pembuatan website, aplikasi PWA, toko online, dan sistem digital untuk bisnis.">
+  <title>Layanan Kami - Jasa Pembuatan Aplikasi</title>
+  <link rel="stylesheet" href="layanan.css">
+</head>
+<body>
+
+<header class="header">
+  <a href="index.html" class="logo">Digital<span>Solution</span></a>
+
+  <button class="menu-btn" onclick="toggleMenu()" aria-label="Buka menu">☰</button>
+
+  <nav class="nav" id="navMenu">
+    <a href="index.html">Beranda</a>
+    <a href="layanan.html" class="active">Layanan</a>
+    <a href="index.html#portofolio">Portofolio</a>
+    <a href="tentang-kami.html">Tentang Kami</a>
+    <a href="#kontak">Hubungi Kami</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="hero-content">
+    <span class="eyebrow">SOLUSI DIGITAL UNTUK ANDA</span>
+    <h1>Temukan Layanan Digital <span>yang Tepat</span></h1>
+    <p>
+      Kami membantu mewujudkan kebutuhan digital Anda.
+      Mulai dari website bisnis, toko online, hingga aplikasi
+      khusus yang mendukung perkembangan usaha.
+    </p>
+    <a href="#daftar-layanan" class="btn-primary">Lihat Semua Layanan ↓</a>
+  </div>
+
+  <div class="hero-visual">
+    <div class="visual-circle">🚀</div>
+    <div class="visual-card card-one">📱 Aplikasi</div>
+    <div class="visual-card card-two">💻 Website</div>
+    <div class="visual-card card-three">🛒 Toko Online</div>
+  </div>
+</section>
+
+<section class="services section" id="daftar-layanan">
+  <div class="section-heading">
+    <span class="section-label">APA YANG KAMI TAWARKAN?</span>
+    <h2>Layanan Kami</h2>
+    <p>Pilih solusi yang sesuai dengan kebutuhan bisnis dan aktivitas Anda.</p>
+  </div>
+
+  <div class="service-grid">
+
+    <article class="service-card purple">
+      <div class="service-icon">📱</div>
+      <h3>Aplikasi PWA</h3>
+      <p>
+        Pembuatan aplikasi berbasis web yang dapat dipasang
+        di perangkat seperti aplikasi pada umumnya.
+      </p>
+      <ul>
+        <li>Dapat dipasang di layar utama HP</li>
+        <li>Tampilan responsif</li>
+        <li>Akses praktis melalui ikon aplikasi</li>
+      </ul>
+      <a href="#kontak" onclick="pilihLayanan('Aplikasi PWA')">Pesan Layanan →</a>
+    </article>
+
+    <article class="service-card blue">
+      <div class="service-icon">🌐</div>
+      <h3>Website Bisnis</h3>
+      <p>
+        Website profesional untuk memperkenalkan usaha,
+        produk, layanan, dan identitas bisnis Anda.
+      </p>
+      <ul>
+        <li>Profil perusahaan atau usaha</li>
+        <li>Informasi produk dan layanan</li>
+        <li>Desain ramah perangkat mobile</li>
+      </ul>
+      <a href="#kontak" onclick="pilihLayanan('Website Bisnis')">Pesan Layanan →</a>
+    </article>
+
+    <article class="service-card orange">
+      <div class="service-icon">🛍️</div>
+      <h3>Toko Online</h3>
+      <p>
+        Platform digital untuk menampilkan katalog produk
+        dan memudahkan pelanggan melakukan pemesanan.
+      </p>
+      <ul>
+        <li>Katalog produk</li>
+        <li>Informasi harga dan foto</li>
+        <li>Pemesanan melalui WhatsApp</li>
+      </ul>
+      <a href="#kontak" onclick="pilihLayanan('Toko Online')">Pesan Layanan →</a>
+    </article>
+
+    <article class="service-card green">
+      <div class="service-icon">🏢</div>
+      <h3>Aplikasi UMKM</h3>
+      <p>
+        Solusi digital untuk membantu usaha kecil dan menengah
+        memperkenalkan serta mengelola kegiatan bisnis.
+      </p>
+      <ul>
+        <li>Profil dan informasi usaha</li>
+        <li>Menu produk atau jasa</li>
+        <li>Fitur sesuai kebutuhan usaha</li>
+      </ul>
+      <a href="#kontak" onclick="pilihLayanan('Aplikasi UMKM')">Pesan Layanan →</a>
+    </article>
+
+    <article class="service-card pink">
+      <div class="service-icon">📚</div>
+      <h3>Aplikasi Pendidikan</h3>
+      <p>
+        Website dan aplikasi untuk sekolah, kursus,
+        pelatihan, komunitas, dan kegiatan pendidikan.
+      </p>
+      <ul>
+        <li>Informasi kegiatan</li>
+        <li>Profil lembaga</li>
+        <li>Informasi program pembelajaran</li>
+      </ul>
+      <a href="#kontak" onclick="pilihLayanan('Aplikasi Pendidikan')">Pesan Layanan →</a>
+    </article>
+
+    <article class="service-card cyan">
+      <div class="service-icon">⚙️</div>
+      <h3>Aplikasi Custom</h3>
+      <p>
+        Pembuatan aplikasi dengan fitur dan tampilan
+        yang disesuaikan dengan kebutuhan khusus Anda.
+      </p>
+      <ul>
+        <li>Fitur sesuai permintaan</li>
+        <li>Desain sesuai identitas usaha</li>
+        <li>Pengembangan bertahap</li>
+      </ul>
+      <a href="#kontak" onclick="pilihLayanan('Aplikasi Custom')">Pesan Layanan →</a>
+    </article>
+
+  </div>
+</section>
+
+<section class="process section">
+  <div class="section-heading">
+    <span class="section-label">CARA KERJA KAMI</span>
+    <h2>Proses Pembuatan</h2>
+    <p>Langkah kerja yang jelas agar kebutuhan Anda dapat diwujudkan dengan baik.</p>
+  </div>
+
+  <div class="process-grid">
+    <div class="process-item">
+      <div class="number">01</div>
+      <h3>Konsultasi</h3>
+      <p>Diskusikan ide, kebutuhan, dan tujuan aplikasi Anda.</p>
+    </div>
+    <div class="process-item">
+      <div class="number">02</div>
+      <h3>Perencanaan</h3>
+      <p>Menentukan fitur, desain, dan ruang lingkup pekerjaan.</p>
+    </div>
+    <div class="process-item">
+      <div class="number">03</div>
+      <h3>Pengerjaan</h3>
+      <p>Proses pembuatan dan pengujian aplikasi atau website.</p>
+    </div>
+    <div class="process-item">
+      <div class="number">04</div>
+      <h3>Penyerahan</h3>
+      <p>Hasil pekerjaan diserahkan setelah melalui pemeriksaan.</p>
+    </div>
+  </div>
+</section>
+
+<section class="contact-banner" id="kontak">
+  <h2>Punya Ide atau Kebutuhan Khusus?</h2>
+  <p>Ceritakan kebutuhan Anda. Mari diskusikan solusi digital yang paling sesuai.</p>
+  <a id="whatsappLink" href="#" target="_blank" rel="noopener">Konsultasi via WhatsApp</a>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer-logo">Digital<span>Solution</span></div>
+  <p>Solusi digital untuk bisnis dan masa depan yang lebih baik.</p>
+  <p class="copyright">© 2026 Jasa Pembuatan Aplikasi. All Rights Reserved.</p>
+</footer>
+
+<script>
+const NOMOR_WHATSAPP = "62XXXXXXXXXXX";
+let layananDipilih = "Konsultasi pembuatan aplikasi";
+
+function toggleMenu() {
+  document.getElementById("navMenu").classList.toggle("show");
+}
+
+function pilihLayanan(nama) {
+  layananDipilih = nama;
+  perbaruiWhatsApp();
+}
+
+function perbaruiWhatsApp() {
+  const pesan = "Halo, saya tertarik dengan layanan " + layananDipilih +
+    ". Saya ingin mendapatkan informasi lebih lanjut.";
+  document.getElementById("whatsappLink").href =
+    "https://wa.me/" + NOMOR_WHATSAPP + "?text=" + encodeURIComponent(pesan);
+}
+
+perbaruiWhatsApp();
+</script>
+
+</body>
+</html>
