@@ -317,9 +317,13 @@
             <i class="fa-solid fa-layer-group"></i>
             <span>Layanan</span>
         </a>
-        <a href="#portofolio" class="nav-item">
+                <a href="#portofolio" class="nav-item">
             <i class="fa-solid fa-briefcase"></i>
             <span>Portofolio</span>
+        </a>
+        <a href="#" role="button" class="nav-item" id="nav-bagikan" aria-label="Bagikan halaman ini">
+            <i class="fa-solid fa-share-nodes"></i>
+            <span>Bagikan</span>
         </a>
     </nav>
 
@@ -346,6 +350,25 @@
             <button id="btn-kirim-pesan" aria-label="Kirim pesan"><i class="fa-solid fa-paper-plane"></i></button>
         </footer>
     </section>
+
+    <!-- ===== POPUP BAGIKAN (bottom sheet) ===== -->
+    <div class="share-overlay" id="share-overlay" aria-hidden="true">
+      <div class="share-sheet" role="dialog" aria-modal="true" aria-label="Bagikan halaman">
+        <div class="share-head">
+          <h3><i class="fa-solid fa-share-nodes"></i> Bagikan</h3>
+          <button class="share-close" id="share-close" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="share-grid">
+          <button class="share-btn share-wa" data-share="wa" type="button"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></button>
+          <button class="share-btn share-fb" data-share="fb" type="button"><i class="fa-brands fa-facebook"></i><span>Facebook</span></button>
+          <button class="share-btn share-tw" data-share="tw" type="button"><i class="fa-brands fa-x-twitter"></i><span>Twitter</span></button>
+          <button class="share-btn share-tg" data-share="tg" type="button"><i class="fa-brands fa-telegram"></i><span>Telegram</span></button>
+          <button class="share-btn share-em" data-share="em" type="button"><i class="fa-solid fa-envelope"></i><span>Email</span></button>
+          <button class="share-btn share-copy" data-share="copy" type="button"><i class="fa-solid fa-link"></i><span>Salin Link</span></button>
+        </div>
+        <button class="share-native" id="share-native" type="button" hidden><i class="fa-solid fa-share-nodes"></i> Bagikan via Aplikasi Lain...</button>
+      </div>
+    </div>
 
     <!-- ===== HALAMAN TESTIMONI FULL-SCREEN ===== -->
     <section class="testimoni-overlay" id="testimoni-overlay" aria-hidden="true">
@@ -424,6 +447,7 @@
 
     <script type="module" src="chat.js"></script>
     <script type="module" src="testimoni.js"></script>
+    <script src="share.js"></script>
     <!-- ... kode HTML lainnya ... -->
 
     <!-- Script Registrasi Service Worker -->
