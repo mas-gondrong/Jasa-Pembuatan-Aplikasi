@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jasa_aplikasi_v92';
+const CACHE_NAME = 'jasa_aplikasi_v93';
 const urlsToCache = [
   '/Jasa-Pembuatan-Aplikasi/',
   '/Jasa-Pembuatan-Aplikasi/index.html',
