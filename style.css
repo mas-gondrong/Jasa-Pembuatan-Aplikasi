@@ -869,24 +869,32 @@ section[id] { scroll-margin-top: 84px; }
 .btn-hubungi.wa   { background: #25d366; }
 .btn-hubungi.mail { background: #0052cc; }
 
+/* ===== TOMBOL INSTALL: MELAYANG DI TENGAH LAYAR + GRADIENT 3 WARNA ANIMASI ===== */
 .btn-install {
-  display: none;           /* disembunyikan dulu, muncul otomatis jika bisa diinstall */
-  width: 100%;
-  max-width: 400px;
-  padding: 14px 20px;
-  margin: 20px auto;
-  background: #8b5e3c;
+  display: none;             /* disembunyikan dulu, muncul otomatis jika bisa diinstall */
+  position: fixed;           /* MELAYANG: tetap diam walau halaman di-scroll ke atas/bawah */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);   /* tepat di tengah layar */
+  z-index: 1600;             /* di atas header(1000) & FAB(1500), di bawah chat-window(2000) */
+  padding: 15px 34px;
+  background: linear-gradient(-45deg, #0052cc, #7c3aed, #0891b2, #0052cc); /* 3 warna beranimasi */
+  background-size: 400% 400%;
+  animation: headerWarna 12s ease infinite;  /* warna bergerak kiri-kanan, muncul & tenggelam, seperti header */
   color: #ffffff;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-size: 16px;
   font-weight: 700;
+  text-shadow: 0 1px 6px rgba(0,0,0,.25);
   border: none;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(139, 94, 60, 0.35);
+  border-radius: 999px;      /* sudut melengkung penuh (bentuk pil) */
+  box-shadow: 0 8px 24px rgba(0, 82, 204, 0.45);
   cursor: pointer;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
 }
 .btn-install:active {
-  transform: scale(0.97);
+  transform: translate(-50%, -50%) scale(0.96);  /* posisi tengah tetap terjaga saat ditekan */
 }
 
 /* ===== MENU LAYANAN KAMI ===== */
