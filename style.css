@@ -328,8 +328,7 @@ body {
         position: relative;
         background-color: #ffffff;
     }
-
-        .app-header, .bottom-nav {
+    .app-header, .bottom-nav {
         max-width: 480px;
         left: 50%;
         transform: translateX(-50%);
@@ -531,7 +530,7 @@ body {
 }
 .premium-graphic {
     color: #ffffff !important;
-    }
+}
 
 /* Mempergelap lapisan transparan di atas foto agar tulisan tidak tenggelam */
 .portfolio-bg-overlay {
@@ -773,7 +772,7 @@ body {
   100% { background-position: 0% 50%; }
 }
 
-/* ===== LOGO v2.1: PINK BINDERANG + PUTIH BERCAHAYA ===== */
+/* ===== LOGO v2.1: PINK BENDERANG + PUTIH BERCAHAYA ===== */
 .app-header .logo {
   color: #ff3ec8 !important;
   text-shadow: 0 0 14px rgba(255, 62, 200, .75);
@@ -1008,7 +1007,6 @@ section[id] { scroll-margin-top: 84px; }
       }
     }
 
-     
 /* ===== Bubble hint (gerbang nama pengunjung di widget chat) ===== */
 /* Tampil sebagai bubble tipis di tengah saat pengunjung belum menulis namanya. */
 .msg-bubble.msg-hint {
@@ -1022,7 +1020,6 @@ section[id] { scroll-margin-top: 84px; }
   max-width: 88%;
   border-radius: 14px;
 }
-
 
 /* ===================== HALAMAN TESTIMONI FULL-SCREEN ===================== */
 .testimoni-overlay {
@@ -1145,3 +1142,83 @@ section[id] { scroll-margin-top: 84px; }
 .testimoni-bintang-tetap { color: #f5a623; font-size: 14px; display: flex; gap: 2px; }
 .testimoni-bintang-tetap .fa-regular { color: #d7dce3; }
 .testimoni-teks { margin: 0; color: #374151; font-size: 14.5px; line-height: 1.5; word-wrap: break-word; }
+
+/* ============================================================
+   GERBANG LOGIN GMAIL (CHAT & KIRIM TESTIMONI)
+   Modal "Login Dulu, Yuk!" — muncul saat pengunjung menekan
+   tombol chat / kirim testimoni sebelum login Google.
+   Dibuat lewat JS (auth-pengunjung.js); gaya di sini.
+   ============================================================ */
+.gate-overlay {
+  position: fixed; inset: 0;
+  background: rgba(15, 23, 42, .62);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  z-index: 3500;               /* di atas testimoni/share(3000) & chat-window(2000) */
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .25s ease, visibility .25s;
+}
+.gate-overlay.aktif { opacity: 1; visibility: visible; pointer-events: auto; }
+
+.gate-card {
+  background: #fff;
+  border-radius: 22px;
+  width: 100%; max-width: 340px;
+  padding: 30px 24px 20px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+  transform: translateY(14px) scale(.97);
+  transition: transform .25s ease;
+}
+.gate-overlay.aktif .gate-card { transform: translateY(0) scale(1); }
+
+.gate-icon {
+  width: 58px; height: 58px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0052cc, #7c3aed);
+  color: #fff; font-size: 26px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 82, 204, .35);
+}
+.gate-card h3 { font-size: 19px; font-weight: 700; color: #1e293b; margin: 0 0 6px; }
+.gate-pesan { font-size: 13px; color: #64748b; line-height: 1.55; margin: 0 0 18px; }
+
+.gate-btn-google {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 13px 14px;
+  background: #fff;
+  color: #3c4043;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  font-size: 15px; font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform .15s, background .2s, box-shadow .2s;
+}
+.gate-btn-google .g-logo { width: 20px; height: 20px; flex: 0 0 auto; }
+.gate-btn-google:hover { background: #f8f9fa; box-shadow: 0 2px 10px rgba(60, 64, 67, .14); }
+.gate-btn-google:active { transform: scale(.97); }
+.gate-btn-google:disabled { opacity: .6; cursor: wait; }
+
+.gate-tutup {
+  width: 100%; margin-top: 10px;
+  padding: 12px;
+  background: transparent;
+  color: #64748b;
+  border: none; border-radius: 12px;
+  font-size: 14px; font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.gate-tutup:active { background: #f1f5f9; }
+
+.gate-err { color: #e53e3e; font-size: 12px; line-height: 1.5; margin: 12px 0 0; }
+.gate-note {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 11px; color: #94a3b8;
+  margin: 14px 0 0; line-height: 1.5;
+}

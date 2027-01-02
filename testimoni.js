@@ -1,44 +1,30 @@
 // testimoni.js — halaman testimoni full-screen: form + daftar testimoni klien.
 // Dimuat oleh index.html lewat <script type="module" src="testimoni.js"></script>.
 //
-// Fitur:
-//  - Form testimoni: nama, rating bintang 1-5, pesan. Disimpan ke Firebase Realtime
-//    Database node "testimoni/$uid" (satu testimoni per pengunjung anonim;
-//    kirim ulang = menimpa testimoni lama milik pengunjung yang sama).
-//  - Daftar testimoni: avatar lingkaran berwarna + inisial nama, bintang 1-5,
-//    waktu relatif ("1 jam lalu"), diurutkan terbaru di atas.
-//  - Auth: reuse default Firebase app (sama dengan chat.js) supaya uid anonim
-//    konsisten. Bila chat.js belum init, modul ini init sendiri (aman).
+// GERBANG LOGIN: MEMBACA testimoni bebas tanpa login; MENGIRIM testimoni wajib
+// login dengan Gmail (Google Sign-In via auth-pengunjung.js). Saat pengunjung
+// menekan "Kirim Testimoni" saat belum login -> muncul modal "Login Dulu" +
+// tombol Masuk dengan Google; setelah login sukses testimoni langsung terkirim.
 //
-// Catatan: rules Firebase WAJIB menambah node "testimoni" (read publik, write
-// owner). Lihat database.rules.json versi baru.
+// - Form testimoni: nama (otomatis terisi dari profil Google), rating bintang
+//   1-5, pesan. Disimpan ke node "testimoni/$uid" — kunci = UID akun Google
+//   pengunjung (satu testimoni per akun; kirim ulang = menimpa testimoni lama
+//   milik akun yang sama).
+// - Daftar testimoni: avatar lingkaran berwarna + inisial nama, bintang 1-5,
+//   waktu relatif ("1 jam lalu"), diurutkan terbaru di atas.
+//
+// Catatan: rules Firebase versi baru — testimoni read publik, write owner
+// NON-ANONIM (auth.uid === $id). Lihat database.rules.json.
 
-import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getDatabase, ref, set, onValue
+  db, auth, sudahLoginGmail, userPengunjung, mintaLoginGoogle, KUNCI_LANJUT
+} from "./auth-pengunjung.js";
+import {
+  ref, set, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {
-  getAuth, signInAnonymously, onAuthStateChanged
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-// ====== KONFIGURASI FIREBASE ======
-const firebaseConfig = {
-  apiKey: "AIzaSyA3C3BpjOrEA16sop2uIIo52pVvFtAyEDQ",
-  authDomain: "jasa-pembuatan-aplikasi-batam.firebaseapp.com",
-  databaseURL: "https://jasa-pembuatan-aplikasi-batam-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "jasa-pembuatan-aplikasi-batam",
-  storageBucket: "jasa-pembuatan-aplikasi-batam.firebasestorage.app",
-  messagingSenderId: "30894586214",
-  appId: "1:30894586214:web:def6ccb3da69ebc26e30a7"
-};
-
-// Reuse default app (sama dengan chat.js) supaya uid anonim konsisten.
-let app;
-try { app = getApp(); } catch (e) { app = initializeApp(firebaseConfig); }
-const db   = getDatabase(app);
-const auth = getAuth(app);
-
-let uidSekarang = null;
 
 // ====== Elemen UI ======
 const overlay     = document.getElementById('testimoni-overlay');
@@ -87,12 +73,24 @@ function bukaOverlay() {
   overlay.classList.add('aktif');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+  segarkanHintLogin();
 }
 function tutupOverlay() {
   overlay.classList.remove('aktif');
   overlay.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
 }
+
+// Petunjuk di form: baca testimoni bebas, kirim wajib login Gmail.
+function segarkanHintLogin() {
+  if (sudahLoginGmail()) {
+    // Sudah login -> sembunyikan hint (biarkan status submit tampil nanti).
+    if (statusEl.classList.contains('info')) statusEl.hidden = true;
+  } else {
+    tampilStatus('Membaca testimoni bebas tanpa login. Untuk MENGIRIM testimoni, login dulu dengan Gmail ya. 😊', 'info');
+  }
+}
+
 if (btnBuka) {
   btnBuka.addEventListener('click', (e) => { e.preventDefault(); bukaOverlay(); });
 }
@@ -122,7 +120,7 @@ function waktuRelatif(ms) {
   if (dtk < 60) return 'Barusan';
   const mnt = Math.floor(dtk / 60);
   if (mnt < 60) return mnt + ' menit lalu';
-  const jam = Math.floor(mnt / 60);
+  const jam = Math.floor(dtk / 60);
   if (jam < 24) return jam + ' jam lalu';
   const hr = Math.floor(jam / 24);
   if (hr < 7) return hr + ' hari lalu';
@@ -138,7 +136,7 @@ function bintangTetap(n) {
     html += '<i class="fa-' + (i <= n ? 'solid' : 'regular') + ' fa-star"></i>';
   }
   return html;
-  }
+}
 
 // ====== Render daftar testimoni ======
 function renderDaftar(snap) {
@@ -191,7 +189,7 @@ function renderDaftar(snap) {
   });
 }
 
-// ====== Listener daftar testimoni (read publik via rules) ======
+// ====== Listener daftar testimoni (read publik via rules — tanpa login) ======
 onValue(ref(db, 'testimoni'), (snap) => renderDaftar(snap), (err) => {
   console.warn("Listener testimoni gagal:", err.code, err.message);
   listEl.innerHTML =
@@ -208,18 +206,22 @@ form.addEventListener('submit', async (e) => {
   if (!teks) { tampilStatus('Testimoni tidak boleh kosong.', 'error'); return; }
   if (rating < 1 || rating > 5) { tampilStatus('Pilih rating bintang 1-5.', 'error'); return; }
 
-    // Pastikan ada sesi auth (anonim). Jika admin sedang login di browser/tab yang
-  // sama, biarkan saja — testimoni tersimpan di bawah UID admin (tidak masalah,
-  // rules testimoni/$id .write = auth.uid === $id tetap terpenuhi). JANGAN
-  // signInAnonymously di sini kalau sudah ada user: Auth Firebase dibagi antar-tab
-  // origin yang sama -> bisa mengeluarkan admin dari tab admin.html.
-  if (!uidSekarang) {
-    try { await signInAnonymously(auth); }
-    catch (err) { tampilStatus('Gagal masuk. Periksa koneksi internet.', 'error'); return; }
+  // GERBANG LOGIN: kirim testimoni wajib login dengan Gmail. Belum login ->
+  // modal "Login Dulu"; setelah login sukses, pengiriman dilanjutkan otomatis.
+  if (!sudahLoginGmail()) {
+    const userLogin = await mintaLoginGoogle(
+      "Kirim testimoni hanya untuk pengunjung yang sudah login dengan Gmail — supaya testimoni terverifikasi dan bebas spam.",
+      'testimoni'
+    );
+    if (!userLogin) {
+      tampilStatus('Login dibatalkan — testimoni belum terkirim.', 'error');
+      return;
+    }
   }
-  
-  if (!uidSekarang) {
-    tampilStatus('Sedang menyiapkan sesi, coba beberapa detik lagi.', 'error');
+
+  const user = userPengunjung();
+  if (!user || user.isAnonymous) {
+    tampilStatus('Sesi login belum siap. Coba beberapa detik lagi.', 'error');
     return;
   }
 
@@ -227,22 +229,20 @@ form.addEventListener('submit', async (e) => {
   const btn = form.querySelector('.testimoni-kirim');
   btn.disabled = true;
   try {
-    await set(ref(db, 'testimoni/' + uidSekarang), {
-      nama, teks, bintang: rating, waktu: Date.now(), uid: uidSekarang
+    // Kunci = UID akun Google -> satu testimoni per akun (kirim ulang menimpa).
+    await set(ref(db, 'testimoni/' + user.uid), {
+      nama, teks, bintang: rating, waktu: Date.now(), uid: user.uid
     });
     tampilStatus('Terima kasih! Testimoni Anda terkirim. 🌟', 'sukses');
-    inputNama.value = "";
     inputTeks.value = "";
     rating = 0;
     segarkanBintang();
   } catch (err) {
     let pesan = 'Gagal mengirim testimoni. ';
     if (err.code === 'PERMISSION_DENIED' || err.code === 'permission-denied') {
-      pesan += 'Rules Firebase belum menambah node "testimoni". Buka Firebase Console → ' +
-        'Realtime Database → Rules, pastikan ada rules "testimoni" (lihat database.rules.json), ' +
-        'lalu Publish.';
-    } else if (err.code === 'auth/operation-not-allowed' || err.code === 'auth/admin-restricted-operation') {
-      pesan += 'Auth Anonymous belum diaktifkan di Firebase Console.';
+      pesan += 'Rules Firebase versi baru belum di-Publish, atau sesi login Gmail ' +
+        'sudah berakhir. Buka Firebase Console → Realtime Database → Rules, tempel ' +
+        'isi database.rules.json terbaru, lalu Publish.';
     } else {
       pesan += 'Kode error: ' + (err.code || 'tidak diketahui');
     }
@@ -258,11 +258,24 @@ function tampilStatus(pesan, jenis) {
   statusEl.hidden = false;
 }
 
-// ====== Auth state ======
- onAuthStateChanged(auth, (user) => {
-  // Catat UID apa adanya. JANGAN signOut sesi admin di sini: Auth Firebase dibagi
-  // antar-tab origin yang sama, jadi signOut di tab pengunjung akan mengeluarkan
-  // admin dari tab admin.html juga. Isolasi admin vs pengunjung sudah ditangani
-  // di admin.js (guard isAnonymous di onAuthStateChanged-nya), bukan di sini.
-  uidSekarang = user ? user.uid : null;
+// ====== Status login: prefill nama + lanjut otomatis setelah login redirect ======
+onAuthStateChanged(auth, (user) => {
+  // Nama otomatis dari profil Google (hanya bila kolom masih kosong — pengunjung
+  // tetap bebas mengetik nama lain sebelum mengirim).
+  if (user && !user.isAnonymous && user.displayName && !inputNama.value.trim()) {
+    inputNama.value = String(user.displayName).trim().slice(0, 30);
+  }
+
+  // Lanjut otomatis setelah login via redirect (popup Google diblokir browser):
+  // pengunjung tadinya menekan "Kirim Testimoni" -> buka lagi overlay testimoni.
+  // (Isian form kosong setelah pindah halaman — pengunjung tinggal menulis ulang.)
+  if (user && !user.isAnonymous) {
+    try {
+      if (sessionStorage.getItem(KUNCI_LANJUT) === 'testimoni') {
+        sessionStorage.removeItem(KUNCI_LANJUT);
+        bukaOverlay();
+        tampilStatus('Login berhasil! Silakan tulis testimoni Anda. 🌟', 'sukses');
+      }
+    } catch (e) {}
+  }
 });
