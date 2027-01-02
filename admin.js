@@ -58,7 +58,7 @@ const auth = getAuth(app);
 //     const EMAIL_ADMIN_GOOGLE = "budi.setiawan@gmail.com";
 // Hanya akun Google dengan email persis ini yang boleh masuk dashboard.
 // Akun Google lain yang mencoba login langsung ditolak dan dikeluarkan.
-const EMAIL_ADMIN_GOOGLE = "GANTI-DENGAN-GMAIL-ASLI-ANDA@gmail.com";
+const EMAIL_ADMIN_GOOGLE = "ummayah181@gmail.com";
 
 function emailGoogleSudahDiisi() {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(EMAIL_ADMIN_GOOGLE.trim()) &&
