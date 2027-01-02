@@ -16,6 +16,9 @@
 //
 // Fitur lain:
 //  - Nama pengunjung otomatis diisi dari profil Google (bisa ditimpa manual).
+//  - LABEL "Admin": setiap balasan admin diberi nama pengirim "Admin" di atas
+//    bubble (span.msg-nama, gaya di style.css) supaya pengunjung jelas melihat
+//    mana pesan dari admin dan mana pesan mereka sendiri.
 //  - Notifikasi suara "ding-ding" (Web Audio) saat admin membalas & jendela tertutup.
 //  - info.created dicatat saat chat dibuat, dipakai admin untuk auto-prune.
 
@@ -167,6 +170,15 @@ function formatWaktu(ms) {
 function buatBubble(teks, pengirim, waktu) {
   const b = document.createElement('div');
   b.className = `msg-bubble ${pengirim === 'user' ? 'user-msg' : 'admin-msg'}`;
+  // Label "Admin" — dipasang di SEMUA bubble admin (termasuk pesan sambutan)
+  // supaya jelas pesan itu dari admin. Bubble pengunjung (kanan) tanpa label
+  // karena jelas milik sendiri. Gaya label: .msg-nama di style.css.
+  if (pengirim !== 'user') {
+    const label = document.createElement('span');
+    label.className = 'msg-nama';
+    label.textContent = 'Admin';
+    b.appendChild(label);
+  }
   const p = document.createElement('p'); p.textContent = teks;
   const s = document.createElement('span'); s.className = 'msg-time'; s.textContent = waktu;
   b.appendChild(p); b.appendChild(s);
