@@ -1,8 +1,15 @@
 // admin.js — halaman admin untuk membalas chat pengunjung satu per satu.
 // Dimuat oleh admin.html lewat <script type="module" src="admin.js"></script>.
 //
-// Login: Firebase Auth (Email + Password). UID admin ditempel ke database.rules.json
-// (ganti "MASUKKAN_UID_ADMIN_DI_SINI") supaya admin bisa baca semua percakapan;
+// Login (2 cara):
+//  1. GOOGLE (utama): tombol "Masuk dengan Google" — memakai Gmail ASLI admin.
+//     Tidak perlu daftar akun manual: Firebase otomatis membuat user saat login
+//     pertama kali. Hanya email di EMAIL_ADMIN_GOOGLE (lihat bawah) yang boleh
+//     masuk dashboard; akun Google lain ditolak & dikeluarkan otomatis.
+//  2. EMAIL + PASSWORD (cadangan): akun yang didaftarkan manual di Console.
+//
+// Akses database: UID admin (email/password lama) ATAU email Gmail asli admin
+// ditempel ke database.rules.json supaya admin bisa baca semua percakapan;
 // pengunjung anonim hanya akses percakapannya sendiri.
 //
 // Fitur:
@@ -21,7 +28,8 @@ import {
   getDatabase, ref, push, set, runTransaction, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ====== KONFIGURASI FIREBASE ======
@@ -45,12 +53,25 @@ const app  = initializeApp(firebaseConfig);
 const db   = getDatabase(app);
 const auth = getAuth(app);
 
+// ====== EMAIL ADMIN GOOGLE (WAJIB DIISI SEBELUM PAKAI LOGIN GOOGLE) ======
+// Ganti dengan alamat Gmail ASLI milik admin, contoh:
+//     const EMAIL_ADMIN_GOOGLE = "budi.setiawan@gmail.com";
+// Hanya akun Google dengan email persis ini yang boleh masuk dashboard.
+// Akun Google lain yang mencoba login langsung ditolak dan dikeluarkan.
+const EMAIL_ADMIN_GOOGLE = "GANTI-DENGAN-GMAIL-ASLI-ANDA@gmail.com";
+
+function emailGoogleSudahDiisi() {
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(EMAIL_ADMIN_GOOGLE.trim()) &&
+         !/GANTI-DENGAN/i.test(EMAIL_ADMIN_GOOGLE);
+}
+
 // ====== Elemen UI ======
 const loginOverlay = document.getElementById('login-overlay');
 const loginForm    = document.getElementById('login-form');
 const emailInput   = document.getElementById('email-input');
 const passInput    = document.getElementById('password-input');
 const loginErr     = document.getElementById('login-err');
+const btnGoogle    = document.getElementById('btn-google');
 const adminApp     = document.getElementById('admin-app');
 const btnLogout    = document.getElementById('btn-logout');
 
@@ -196,14 +217,65 @@ loginForm.addEventListener('submit', async (e) => {
   }
 });
 
-function tampilkanErrorLogin(err) {
+// ====== Login dengan Google (Gmail asli) ======
+const googleProvider = new GoogleAuthProvider();
+// Selalu tampilkan daftar pilihan akun Google (jangan langsung pakai akun aktif).
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Hasil login Google via redirect dibaca saat halaman dimuat ulang setelah
+// memilih akun di halaman Google.
+getRedirectResult(auth).catch((err) => {
+  if (err && err.code && err.code !== 'auth/no-auth-event') tampilkanErrorLogin(err, 'google');
+});
+
+// Tombol Google ada di admin.html versi baru. Guard null supaya admin.js tetap
+// jalan (login email/password) walau admin.html belum ter-update.
+if (btnGoogle) {
+  btnGoogle.addEventListener('click', async () => {
+    loginErr.hidden = true;
+    bukaKunciAudio();      // gesture -> unlock audio sekaligus
+    sembunyikanBanner();
+    if (!emailGoogleSudahDiisi()) {
+      loginErr.textContent = "Login Google belum dikonfigurasi: buka admin.js, cari EMAIL_ADMIN_GOOGLE, lalu isi dengan Gmail asli Anda.";
+      loginErr.hidden = false;
+      return;
+    }
+    btnGoogle.disabled = true;
+    try {
+      await signInWithPopup(auth, googleProvider);
+      // Sukses -> onAuthStateChanged (cek email admin di sana) menampilkan dashboard.
+    } catch (err) {
+      if (err && (err.code === 'auth/popup-blocked' ||
+                  err.code === 'auth/operation-not-supported-in-this-environment')) {
+        // Popup diblokir browser (mis. WebView / browser dalam aplikasi) ->
+        // ulangi lewat pindah halaman penuh (redirect).
+        try { await signInWithRedirect(auth, googleProvider); return; }
+        catch (err2) { tampilkanErrorLogin(err2, 'google'); }
+      } else {
+        tampilkanErrorLogin(err, 'google');
+      }
+    } finally {
+      btnGoogle.disabled = false;
+    }
+  });
+}
+
+function tampilkanErrorLogin(err, metode) {
   let pesan = "Email atau password salah.";
   if (!err) {
     pesan = "Login gagal (tidak ada detail error). Buka konsol (F12).";
   } else if (err.code === 'auth/unauthorized-domain' || /unauthorized-domain/i.test(err.message || "")) {
     pesan = "Domain ini (" + location.hostname + ") belum diizinkan Firebase. Buka Firebase Console → Authentication → Settings → Authorized domains → Add domain → " + location.hostname + ".";
   } else if (err.code === 'auth/operation-not-allowed') {
-    pesan = "Metode Email/Password belum diaktifkan. Buka Firebase Console → Authentication → Sign-in method → Email/Password → Enable.";
+    pesan = (metode === 'google')
+      ? "Sign-in dengan Google belum diaktifkan. Buka Firebase Console → Authentication → Sign-in method → Google → Enable → pilih support email → Save."
+      : "Metode Email/Password belum diaktifkan. Buka Firebase Console → Authentication → Sign-in method → Email/Password → Enable.";
+  } else if (err.code === 'auth/popup-closed-by-user') {
+    pesan = "Jendela Google ditutup sebelum selesai. Tekan tombol Masuk dengan Google sekali lagi.";
+  } else if (err.code === 'auth/popup-blocked') {
+    pesan = "Popup Google diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi (atau halaman akan otomatis berpindah ke Google).";
+  } else if (err.code === 'auth/cancelled-popup-request') {
+    pesan = "Masih ada permintaan login Google yang berjalan. Tutup jendelanya, lalu coba lagi.";
   } else if (err.code === 'auth/admin-restricted-operation') {
     pesan = "Login diblokir Firebase: metode sign-in belum diaktifkan, atau opsi 'Enable create (sign-up)' dimatikan. Buka Firebase Console → Authentication → Sign-in method → pastikan Email/Password & Anonymous aktif; lalu tab Settings → pastikan 'Enable create (sign-up)' ON.";
   } else if (err.code === 'auth/invalid-email') {
@@ -232,17 +304,30 @@ btnLogout.addEventListener('click', async () => {
 
 // ====== Status auth: tampilkan dashboard atau login ======
 onAuthStateChanged(auth, async (user) => {
-  // Hanya user email/password (admin) yang boleh ke dashboard. Sesi anonim
+  // Hanya user non-anonim (admin) yang boleh ke dashboard. Sesi anonim
   // pengunjung yang kebetulan tersimpan di browser sama (default app dipakai
   // bersama chat.js/testimoni.js) dikeluarkan lalu tampilkan form login —
   // supaya dashboard tidak muncul sendiri + "Akses ditolak".
-    if (user && !user.isAnonymous) {
+  if (user && !user.isAnonymous) {
+    // Khusus login Google: siapa pun bisa menekan tombol Google, jadi pastikan
+    // email yang masuk = EMAIL_ADMIN_GOOGLE. Akun lain langsung dikeluarkan.
+    const viaGoogle = (user.providerData || []).some(
+      (p) => p.providerId === GoogleAuthProvider.PROVIDER_ID
+    );
+    if (viaGoogle &&
+        !(user.email &&
+          user.email.toLowerCase() === EMAIL_ADMIN_GOOGLE.trim().toLowerCase())) {
+      loginErr.textContent = "Akun Google " + (user.email || "tersebut") +
+        " bukan akun admin. Gunakan Gmail admin yang terdaftar.";
+      loginErr.hidden = false;
+      try { await signOut(auth); } catch (e) {}   // -> onAuthStateChanged(null): form login muncul lagi
+      return;
+    }
     loginOverlay.hidden = true;
     adminApp.hidden = false;
     // (Jangan tampilkan banner suara di sini — akan muncul tiap refresh saat
     // auto-login. Banner cukup muncul via bunyikanPing bila pesan baru datang
     // sebelum gesture pertama. Unlock audio ditangani gesture listener global.)
-      
     // Pasang ulang listener setiap kali user masuk (token baru). Reset state
     // deteksi pesan baru supaya tidak bunyi ping untuk pesan lama.
     listenerRetry = 0;
@@ -562,4 +647,4 @@ async function balasPesan() {
   }
 }
 btnBalas.addEventListener('click', balasPesan);
-inputBalas.addEventListener('keypress', (e) => { if (e.key === 'Enter') balasPesan(); }); 
+inputBalas.addEventListener('keypress', (e) => { if (e.key === 'Enter') balasPesan(); });
